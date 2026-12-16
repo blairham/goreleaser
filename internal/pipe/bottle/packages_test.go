@@ -532,3 +532,21 @@ func TestPublishBinaryOrder(t *testing.T) {
 	require.Equal(t, published, reordered)
 	require.NotContains(t, reordered, "rebuild")
 }
+
+// TestBottleIndexSymlinkedBinary lists a binary placed outside bin as the
+// executable its bin symlink puts in PATH.
+func TestBottleIndexSymlinkedBinary(t *testing.T) {
+	cfg := packagesConfig("blairham/tap")
+	cfg.Bottles.Binaries = []config.HomebrewBottleBinary{{Name: "foo", Dst: "libexec/foo"}}
+	cfg.Bottles.Files = []config.HomebrewBottleFile{{Dst: "bin/foo", Link: "../libexec/foo"}}
+	cfg.Install = `bin.install "foo"`
+	ctx := setup(t, cfg, true)
+	cfg, _ = runPackages(t, ctx)
+	index, err := bottleIndex(ctx, cfg, 0)
+	require.NoError(t, err)
+	manifest, err := index.IndexManifest()
+	require.NoError(t, err)
+	for _, m := range manifest.Manifests {
+		require.Equal(t, "bin/foo", m.Annotations["sh.brew.path_exec_files"])
+	}
+}
