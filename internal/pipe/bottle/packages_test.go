@@ -365,7 +365,6 @@ func TestPushBottlesGivesUp(t *testing.T) {
 	require.ErrorContains(t, err, "DENIED")
 	require.Equal(t, 4, g.puts)
 }
-||||||| parent of 9cc743e8 (fix(bottle): list bin symlinks among a bottle's executables)
 
 // TestBottleIndexSymlinkedBinary lists a binary placed outside bin as the
 // executable its bin symlink puts in PATH.
