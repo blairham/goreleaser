@@ -314,13 +314,20 @@ func inspectBottle(file, keg string) (bottleInfo, error) {
 		if err != nil {
 			return info, err
 		}
-		if h.Typeflag != tar.TypeReg {
-			continue
-		}
-		info.installedSize += h.Size
 		rel := strings.TrimPrefix(h.Name, keg+"/")
-		if dir := path.Dir(rel); h.Mode&0o111 != 0 && (dir == "bin" || dir == "sbin") {
-			info.execs = append(info.execs, rel)
+		inPath := path.Dir(rel) == "bin" || path.Dir(rel) == "sbin"
+		switch h.Typeflag {
+		case tar.TypeReg:
+			info.installedSize += h.Size
+			if inPath && h.Mode&0o111 != 0 {
+				info.execs = append(info.execs, rel)
+			}
+		case tar.TypeSymlink:
+			// A binary placed elsewhere in the keg is put in PATH with a
+			// symlink in bin.
+			if inPath {
+				info.execs = append(info.execs, rel)
+			}
 		}
 	}
 	slices.Sort(info.execs)
