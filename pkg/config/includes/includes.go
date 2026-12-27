@@ -9,12 +9,14 @@ package includes
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -120,10 +122,8 @@ func (r Resolver) expand(root *yaml.Node, chain []string, keepKey bool) (*yaml.N
 		if err != nil {
 			return nil, fmt.Errorf("%s[%d]: %w", Key, i, err)
 		}
-		for _, seen := range chain {
-			if seen == source {
-				return nil, fmt.Errorf("%s[%d]: cycle: %s", Key, i, strings.Join(append(chain, source), " -> "))
-			}
+		if slices.Contains(chain, source) {
+			return nil, fmt.Errorf("%s[%d]: cycle: %s", Key, i, strings.Join(append(chain, source), " -> "))
 		}
 		var doc yaml.Node
 		if err := yaml.Unmarshal(data, &doc); err != nil {
@@ -207,7 +207,7 @@ func (r Resolver) fetch(entry Include) (string, []byte, error) {
 	if !strings.HasPrefix(url, "http://") && !strings.HasPrefix(url, "https://") {
 		return "", nil, fmt.Errorf("%s: only http and https URLs are supported", url)
 	}
-	req, err := http.NewRequest(http.MethodGet, url, nil)
+	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, url, nil)
 	if err != nil {
 		return "", nil, err
 	}

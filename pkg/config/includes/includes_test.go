@@ -158,8 +158,9 @@ func TestResolve(t *testing.T) {
 
 			for path, body := range tc.served {
 				mux.HandleFunc(path, func(w http.ResponseWriter, r *http.Request) {
-					if strings.Contains(tc.main, "x-token") {
-						require.Equal(t, "s3cret", r.Header.Get("x-token"))
+					if strings.Contains(tc.main, "x-token") && r.Header.Get("x-token") != "s3cret" {
+						w.WriteHeader(http.StatusUnauthorized)
+						return
 					}
 					_, _ = w.Write([]byte(expand(body)))
 				})
