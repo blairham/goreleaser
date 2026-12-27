@@ -4278,6 +4278,12 @@
 						},
 						"type": "array"
 					},
+					"template_files": {
+						"items": {
+							"$ref": "#/$defs/TemplateFile"
+						},
+						"type": "array"
+					},
 					"universal_binaries": {
 						"items": {
 							"$ref": "#/$defs/UniversalBinary"
@@ -5433,6 +5439,30 @@
 				},
 				"additionalProperties": false,
 				"type": "object"
+			},
+			"TemplateFile": {
+				"properties": {
+					"id": {
+						"type": "string",
+						"default": "default"
+					},
+					"src": {
+						"type": "string"
+					},
+					"dst": {
+						"type": "string"
+					},
+					"mode": {
+						"type": "integer",
+						"default": 420
+					}
+				},
+				"additionalProperties": false,
+				"type": "object",
+				"required": [
+					"src",
+					"dst"
+				]
 			},
 			"Twitter": {
 				"properties": {

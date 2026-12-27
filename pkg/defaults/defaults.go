@@ -51,6 +51,7 @@ import (
 	"github.com/goreleaser/goreleaser/v2/internal/pipe/sourcearchive"
 	"github.com/goreleaser/goreleaser/v2/internal/pipe/srpm"
 	"github.com/goreleaser/goreleaser/v2/internal/pipe/teams"
+	"github.com/goreleaser/goreleaser/v2/internal/pipe/templatefiles"
 	"github.com/goreleaser/goreleaser/v2/internal/pipe/telegram"
 	"github.com/goreleaser/goreleaser/v2/internal/pipe/twitter"
 	"github.com/goreleaser/goreleaser/v2/internal/pipe/universalbinary"
@@ -86,6 +87,7 @@ var Defaulters = []Defaulter{
 	sign.BinaryPipe{},
 	notary.MacOS{},
 	sourcearchive.Pipe{},
+	templatefiles.Pipe{},
 	archive.Pipe{},
 	makeself.Pipe{},
 	nfpm.Pipe{},

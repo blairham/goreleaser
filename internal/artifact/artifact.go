@@ -123,6 +123,8 @@ const (
 	// HomebrewBottleFormula is a Homebrew formula that builds from source and
 	// pours [HomebrewBottle]s.
 	HomebrewBottleFormula
+	// TemplatedFile is a file rendered from a template_files entry.
+	TemplatedFile
 
 	// XXX: if it is an uploadable kind of artifact, add it to UploadableTypes
 	// below.
@@ -150,6 +152,7 @@ func ReleaseUploadableTypes() []Type {
 		Flatpak,
 		SourceRPM,
 		HomebrewBottle,
+		TemplatedFile,
 		SBOM,
 		PyWheel,
 		PySdist,
@@ -243,6 +246,8 @@ func (t Type) String() string {
 		return "Homebrew Bottle"
 	case HomebrewBottleFormula:
 		return "Homebrew Formula"
+	case TemplatedFile:
+		return "Templated File"
 	default:
 		return "unknown"
 	}

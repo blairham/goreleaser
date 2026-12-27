@@ -74,6 +74,7 @@ The `type` field indicates what kind of artifact it is:
 | `NPM Package`            | An NPM package                             |
 | `Flatpak`                | A Flatpak bundle                           |
 | `Source RPM`             | A source RPM package                       |
+| `Templated File`         | A file rendered from `template_files`      |
 | `Metadata`               | An internal GoReleaser metadata JSON file  |
 
 ## Extra fields

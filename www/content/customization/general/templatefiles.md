@@ -1,41 +1,79 @@
 ---
 title: "Template Files"
-description: "Render custom files and installer scripts from GoReleaser templates and upload them to releases in Pro."
+description: "Render install scripts and other files from templates and publish them with the release."
 weight: 70
 ---
 
-{{< g_featpro >}}
+`template_files` turns files in your repository into release assets by running
+them through the template engine first. A typical use is an `install.sh` that
+needs to know the version, tag or project name of the release it belongs to.
 
-Template Files allow you to create custom files and/or scripts using
-GoReleaser's internal state and template variables, for example, an installer
-script.
-
-All the templated files are uploaded to the release by default.
+Each entry reads `src`, renders it with the same fields available everywhere
+else in the configuration (`.ProjectName`, `.Version`, `.Tag`, `.Env`, and so
+on), and writes the result to `dst` inside the `dist` directory. This happens
+after the build and before archives are created.
 
 ```yaml {filename=".goreleaser.yaml"}
 template_files:
-  - # ID of this particular file.
+  - # Identifier of the entry. Signing and other steps that filter by `ids`
+    # can use it to pick these files.
     #
     # Default: 'default'.
-    id: default
+    id: installer
 
-    # Source path of the template file.
-    # Ignored if empty.
+    # The template to read, relative to the project root.
+    # An entry whose src renders to an empty string is skipped.
     #
     # Templates: allowed.
-    src: foo.tpl.sh
+    src: scripts/install.sh.tpl
 
-    # Destination path of the file.
-    # Will be prefixed with the `dist` directory.
-    # Ignored if empty.
+    # Where to write the rendered file, relative to the `dist` directory.
+    # It must stay inside `dist`. An entry whose dst renders to an empty
+    # string is skipped.
     #
     # Templates: allowed.
-    dst: foo.sh
+    dst: "{{ .ProjectName }}_install.sh"
 
-    # File mode.
+    # Permissions of the rendered file.
     #
     # Default: 0644.
     mode: 0755
 ```
+
+## Where the files go
+
+Every rendered file is registered as a `Templated File` artifact, so it is:
+
+- uploaded to the GitHub, GitLab or Gitea release;
+- uploaded by `blobs` like any other release asset;
+- listed in the checksums file;
+- signed by a `signs` entry with `artifacts: all` (narrow it with `ids`).
+
+## Using the files in archives and images
+
+The files are on disk under `dist` before archives and Docker images are
+built, so you can reference them by path. For example, to ship the installer
+inside each archive:
+
+```yaml {filename=".goreleaser.yaml"}
+archives:
+  - files:
+      - src: dist/{{ .ProjectName }}_install.sh
+        dst: install.sh
+```
+
+and to copy it into a Docker build context:
+
+```yaml {filename=".goreleaser.yaml"}
+dockers_v2:
+  - images: [example/mytool]
+    extra_files:
+      - dist/mytool_install.sh
+```
+
+Docker extra files keep their relative path inside the build context, so the
+Dockerfile copies it with `COPY dist/mytool_install.sh /usr/local/bin/`. Both
+examples assume the default `dist` directory; adjust the paths if you changed
+`dist`.
 
 {{< g_templates >}}

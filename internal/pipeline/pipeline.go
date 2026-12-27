@@ -45,6 +45,7 @@ import (
 	"github.com/goreleaser/goreleaser/v2/internal/pipe/snapshot"
 	"github.com/goreleaser/goreleaser/v2/internal/pipe/sourcearchive"
 	"github.com/goreleaser/goreleaser/v2/internal/pipe/srpm"
+	"github.com/goreleaser/goreleaser/v2/internal/pipe/templatefiles"
 	"github.com/goreleaser/goreleaser/v2/internal/pipe/universalbinary"
 	"github.com/goreleaser/goreleaser/v2/internal/pipe/upx"
 	"github.com/goreleaser/goreleaser/v2/internal/pipe/winget"
@@ -125,6 +126,9 @@ var Pipeline = append(
 	BuildPipeline,
 	// builds the release changelog
 	changelog.Pipe{},
+	// render template_files into dist (before archive, so archives and
+	// docker images can include them)
+	templatefiles.Pipe{},
 	// archive in tar.gz, zip or binary (which does no archiving at all)
 	archive.Pipe{},
 	// archive the source code using git-archive
