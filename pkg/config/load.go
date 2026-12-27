@@ -9,6 +9,7 @@ import (
 	"github.com/caarlos0/log"
 	"github.com/goreleaser/goreleaser/v2/internal/logext"
 	"github.com/goreleaser/goreleaser/v2/internal/yaml"
+	"github.com/goreleaser/goreleaser/v2/pkg/config/includes"
 )
 
 // VersionError will happen if the goreleaser config file version does not
@@ -43,6 +44,9 @@ func Load(file string) (Project, error) {
 func LoadReader(fd io.Reader) (config Project, err error) {
 	data, err := io.ReadAll(fd)
 	if err != nil {
+		return config, err
+	}
+	if data, err = includes.Resolve(data); err != nil {
 		return config, err
 	}
 
