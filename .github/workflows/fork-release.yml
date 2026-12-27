@@ -46,8 +46,11 @@ jobs:
       # Upstream's full suite needs Docker, signing tools and more; build.yml
       # runs it on every change. Here, the packages this fork adds to.
       test-command: go test -race ./internal/pipe/bottle/... ./internal/pipe/universalbinary/...
+      # The tap token is minted from the blairham-release app for this job
+      # alone, so this repository holds no tap token of its own.
+      release-app-client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
     secrets:
-      HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
       MACOS_SIGN_P12: ${{ secrets.MACOS_SIGN_P12 }}
       MACOS_SIGN_PASSWORD: ${{ secrets.MACOS_SIGN_PASSWORD }}
       MACOS_NOTARY_ISSUER_ID: ${{ secrets.MACOS_NOTARY_ISSUER_ID }}
