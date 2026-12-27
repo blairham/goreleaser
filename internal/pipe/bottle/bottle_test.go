@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -146,13 +147,11 @@ func setupIn(t *testing.T, cfg config.HomebrewBottle, withSource bool, dist stri
 		ProjectName: "foo",
 		Dist:        dist,
 		Builds: []config.Build{{
-			ID:     "foo",
-			Binary: "foo",
-			Main:   "./cmd/foo",
-			BuildDetails: config.BuildDetails{
-				Ldflags: []string{"-s -w -X main.version={{ .Version }}"},
-				Env:     []string{"CGO_ENABLED=0"},
-			},
+			ID:      "foo",
+			Binary:  "foo",
+			Main:    "./cmd/foo",
+			Ldflags: []string{"-s -w -X main.version={{ .Version }}"},
+			Env:     []string{"CGO_ENABLED=0"},
 		}},
 		HomebrewBottles: []config.HomebrewBottle{cfg},
 	}, testctx.WithVersion("1.2.3"), testctx.WithCurrentTag("v1.2.3"))
@@ -536,7 +535,13 @@ func TestFormulaScopedLdflagsBuildFromSource(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "cmd", "foo", "main.go"), []byte(
 		"package main\n\nvar version = \"dev\"\n\nfunc main() { println(version) }\n"), 0o644))
 	goBuild := func(ldflags ...string) (string, error) {
-		bin := filepath.Join(t.TempDir(), "foo")
+		// go build -o writes exactly the name given, and Windows only runs
+		// a file with an executable extension.
+		name := "foo"
+		if runtime.GOOS == "windows" {
+			name += ".exe"
+		}
+		bin := filepath.Join(t.TempDir(), name)
 		args := []string{"build", "-trimpath", "-o=" + bin}
 		for _, l := range ldflags {
 			args = append(args, "-ldflags="+l)

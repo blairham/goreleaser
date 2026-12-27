@@ -325,7 +325,7 @@ func (g *ghcrLike) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func pushToGHCRLike(t *testing.T, g *ghcrLike) (string, *context.Context, error) {
+func pushToGHCRLike(t *testing.T, g *ghcrLike) (string, error) {
 	t.Helper()
 	t.Setenv("DOCKER_CONFIG", t.TempDir())
 	packagesRetryWait = time.Millisecond
@@ -336,13 +336,13 @@ func pushToGHCRLike(t *testing.T, g *ghcrLike) (string, *context.Context, error)
 	ctx := setup(t, packagesConfig("blairham/tap"), true)
 	cfg, _ := runPackages(t, ctx)
 	_, err := pushBottles(ctx, cfg, host)
-	return host, ctx, err
+	return host, err
 }
 
 // TestPushBottlesNewPackage pushes to a repository that does not exist yet,
 // which GitHub Packages refused when several images went up at once.
 func TestPushBottlesNewPackage(t *testing.T) {
-	host, _, err := pushToGHCRLike(t, newGHCRLike(0))
+	host, err := pushToGHCRLike(t, newGHCRLike(0))
 	require.NoError(t, err)
 	ref, err := name.ParseReference(host + "/blairham/tap/foo:1.2.3")
 	require.NoError(t, err)
@@ -360,14 +360,14 @@ func TestPushBottlesNewPackage(t *testing.T) {
 // TestPushBottlesRetriesDenied retries a push the registry refuses while a
 // new package settles.
 func TestPushBottlesRetriesDenied(t *testing.T) {
-	_, _, err := pushToGHCRLike(t, newGHCRLike(2))
+	_, err := pushToGHCRLike(t, newGHCRLike(2))
 	require.NoError(t, err)
 }
 
 // TestPushBottlesGivesUp stops retrying a registry that keeps refusing.
 func TestPushBottlesGivesUp(t *testing.T) {
 	g := newGHCRLike(1000)
-	_, _, err := pushToGHCRLike(t, g)
+	_, err := pushToGHCRLike(t, g)
 	require.ErrorContains(t, err, "DENIED")
 	require.Equal(t, 4, g.puts)
 }

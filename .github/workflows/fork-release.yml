@@ -1,0 +1,58 @@
+name: Fork release
+
+# blairham/goreleaser releases itself: blairham/.github's go-release.yml
+# builds this fork at the tagged commit (goreleaser-ref) and runs it on
+# .goreleaser.fork.yaml, publishing the binaries, a signed checksums.txt,
+# build provenance, and a bottled Homebrew formula to blairham/homebrew-tap
+# with its bottles on ghcr.io.
+#
+# Upstream's release.yml and nightly-oss.yml release GoReleaser Pro under
+# goreleaser's own names; they stay in the tree so upstream merges are clean,
+# and are disabled in this repository's Actions settings.
+on:
+  push:
+    tags: ["v*-bh.*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to release (e.g. v2.21.0-bh.1). Must already exist. Leave empty for a dry run."
+        required: false
+        type: string
+      dry-run:
+        description: "Build with GoReleaser --snapshot; publish, sign and attest nothing."
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Release
+    permissions:
+      contents: write # the GitHub release and its assets
+      packages: write # the Homebrew bottles on ghcr.io
+      id-token: write # keyless cosign and the provenance attestation
+      attestations: write # the attestation store
+    uses: blairham/.github/.github/workflows/go-release.yml@2153272b0201b125bdc7e86f60741df1be8a6f6d # v0.0.8
+    with:
+      tag: ${{ inputs.tag }}
+      snapshot: ${{ inputs.dry-run == true }}
+      release-notes: generated
+      goreleaser-config: .goreleaser.fork.yaml
+      # Released by itself: the commit being released.
+      goreleaser-ref: ${{ github.sha }}
+      # Upstream's full suite needs Docker, signing tools and more; build.yml
+      # runs it on every change. Here, the packages this fork adds to.
+      test-command: go test -race ./internal/pipe/bottle/... ./internal/pipe/universalbinary/...
+      # The tap token is minted from the blairham-release app for this job
+      # alone, so this repository holds no tap token of its own.
+      release-app-client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+    secrets:
+      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+      MACOS_SIGN_P12: ${{ secrets.MACOS_SIGN_P12 }}
+      MACOS_SIGN_PASSWORD: ${{ secrets.MACOS_SIGN_PASSWORD }}
+      MACOS_NOTARY_ISSUER_ID: ${{ secrets.MACOS_NOTARY_ISSUER_ID }}
+      MACOS_NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+      MACOS_NOTARY_KEY: ${{ secrets.MACOS_NOTARY_KEY }}

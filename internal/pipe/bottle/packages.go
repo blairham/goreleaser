@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"os"
 	"path"
@@ -408,17 +409,13 @@ func bottleImage(ctx *context.Context, cfg config.HomebrewBottle, b *artifact.Ar
 	}
 	own := map[string]string{}
 	for _, m := range []map[string]string{common, annotations, {annotationTitle: common[annotationTitle] + " " + ref}} {
-		for k, v := range m {
-			own[k] = v
-		}
+		maps.Copy(own, m)
 	}
 	return mutate.IndexAddendum{
-		Add: mutate.Annotations(img, own).(v1.Image),
-		Descriptor: v1.Descriptor{
-			MediaType:   types.OCIManifestSchema1,
-			Platform:    &platform,
-			Annotations: annotations,
-		},
+		Add:         mutate.Annotations(img, own).(v1.Image),
+		MediaType:   types.OCIManifestSchema1,
+		Platform:    &platform,
+		Annotations: annotations,
 	}, nil
 }
 
