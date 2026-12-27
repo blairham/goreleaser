@@ -148,11 +148,9 @@ func setupIn(t *testing.T, cfg config.HomebrewBottle, withSource bool, dist stri
 		Builds: []config.Build{{
 			ID:     "foo",
 			Binary: "foo",
-			Main:   "./cmd/foo",
-			BuildDetails: config.BuildDetails{
-				Ldflags: []string{"-s -w -X main.version={{ .Version }}"},
-				Env:     []string{"CGO_ENABLED=0"},
-			},
+			Main:    "./cmd/foo",
+			Ldflags: []string{"-s -w -X main.version={{ .Version }}"},
+			Env:     []string{"CGO_ENABLED=0"},
 		}},
 		HomebrewBottles: []config.HomebrewBottle{cfg},
 	}, testctx.WithVersion("1.2.3"), testctx.WithCurrentTag("v1.2.3"))
