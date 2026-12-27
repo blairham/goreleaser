@@ -107,7 +107,7 @@ echo "installing mytool from https://example.com/dl"
 	arts := ctx.Artifacts.Filter(artifact.ByType(artifact.TemplatedFile)).List()
 	require.Len(t, arts, 1)
 	require.Equal(t, "mytool_1.2.3_install.sh", arts[0].Name)
-	require.Equal(t, path, arts[0].Path)
+	require.Equal(t, filepath.ToSlash(path), arts[0].Path)
 	require.Equal(t, "installer", artifact.ExtraOr(*arts[0], artifact.ExtraID, ""))
 }
 
