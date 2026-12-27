@@ -1,0 +1,79 @@
+# Fork only: keeps blairham/goreleaser's main in step with
+# goreleaser/goreleaser by opening a merge PR each week.
+#
+# Upstream is merged, never rebased onto: repositories pin fork commits by
+# SHA, and those commits must stay reachable from main. For the same reason
+# the PR must be merged with "Create a merge commit"; a squash would drop
+# upstream's history and the next sync would conflict all over again.
+#
+# The token comes from the blairham-release app rather than GITHUB_TOKEN,
+# because a PR opened with GITHUB_TOKEN does not trigger CI.
+name: fork-sync
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Merge upstream main
+    if: github.repository == 'blairham/goreleaser'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ steps.app.outputs.token }}
+      - name: Merge and open a pull request
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+        run: |
+          set -euo pipefail
+          if [ -n "$(gh pr list --label upstream-sync --state open --json number --jq '.[].number')" ]; then
+            echo "an upstream-sync PR is already open; merge or close it first"
+            exit 0
+          fi
+          git remote add upstream https://github.com/goreleaser/goreleaser.git
+          git fetch -q upstream main
+          behind=$(git rev-list --count HEAD..upstream/main)
+          if [ "$behind" -eq 0 ]; then
+            echo "main already contains upstream/main"
+            exit 0
+          fi
+          upstream_sha=$(git rev-parse --short upstream/main)
+          bot_id=$(gh api "/users/${APP_SLUG}%5Bbot%5D" --jq .id)
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "${bot_id}+${APP_SLUG}[bot]@users.noreply.github.com"
+          branch="sync/upstream-${upstream_sha}"
+          git switch -c "$branch"
+          if ! git merge --no-ff --no-edit -m "chore(fork): merge upstream goreleaser main (${upstream_sha})" upstream/main; then
+            conflicts=$(git diff --name-only --diff-filter=U)
+            git merge --abort
+            body=$(printf 'Merging upstream `%s` (%s commits) into `main` conflicts in:\n\n```\n%s\n```\n\nMerge it by hand:\n\n```sh\ngit fetch https://github.com/goreleaser/goreleaser.git main\ngit merge --no-ff FETCH_HEAD\n```\n\nthen open the PR and merge it with a merge commit.' "$upstream_sha" "$behind" "$conflicts")
+            existing=$(gh issue list --label upstream-sync --state open --json number --jq '.[0].number // empty')
+            if [ -n "$existing" ]; then
+              gh issue comment "$existing" --body "$body"
+            else
+              gh issue create --title "Upstream sync conflicts" --label upstream-sync --body "$body"
+            fi
+            exit 1
+          fi
+          git push -q origin "$branch"
+          gh pr create --base main --head "$branch" --label upstream-sync \
+            --title "chore(fork): merge upstream goreleaser main (${upstream_sha})" \
+            --body "$(printf '## What\nMerges %s upstream commits, up to goreleaser/goreleaser@%s, into the fork.\n\n## Why\nThe fork tracks upstream so its releases carry upstream fixes.\n\n## How\n`git merge --no-ff upstream/main`, opened by fork-sync.yml.\n\n**Merge with \"Create a merge commit\", never squash:** squashing drops upstream history and the next sync re-conflicts.' "$behind" "$upstream_sha")"
