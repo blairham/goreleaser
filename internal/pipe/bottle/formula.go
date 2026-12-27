@@ -544,9 +544,12 @@ func goBuildLines(ctx *context.Context, cfg config.HomebrewBottle, bins []*artif
 	}
 	cmd := fmt.Sprintf(`system "go", "build", %s, %s`, stdArgs, rubyQuote(main))
 
+	// The Go builder runs go build with ctx.Env followed by the rendered
+	// build.env, so a CGO_ENABLED from the release-level env applies unless
+	// build.env overrides it.
 	envs := make([][]string, 0, len(targets))
 	for _, tb := range targets {
-		envs = append(envs, tb.env)
+		envs = append(envs, slices.Concat(ctx.Env.Strings(), tb.env))
 	}
 	cgo, err := cgoEnabled(id, envs)
 	if err != nil {
@@ -642,10 +645,17 @@ func newTargetBuild(ctx *context.Context, build config.Build, b *artifact.Artifa
 		// ExtraBinary names that slice. Rebuild Extra as the Go builder sets
 		// it for this target, so .Binary is this slice's own.
 		name := cmp.Or(sliceName, opts.Name)
+		// An ellipsis main names the slice for its command, which
+		// checkBuildElipsis writes next to opts.Path rather than at it.
+		// opts itself stays as is: the Go builder renders .Path from it.
+		slicePath := opts.Path
+		if name != opts.Name {
+			slicePath = filepath.Join(filepath.Dir(opts.Path), name)
+		}
 		bin = &artifact.Artifact{
 			Type:    artifact.Binary,
 			Name:    name,
-			Path:    opts.Path,
+			Path:    slicePath,
 			Goos:    t.Goos,
 			Goarch:  t.Goarch,
 			Goamd64: t.Goamd64,

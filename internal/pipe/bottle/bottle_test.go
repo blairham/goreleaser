@@ -639,6 +639,30 @@ func TestFormulaCGOFreshEnv(t *testing.T) {
 	require.Equal(t, "1", ctx.Env["CGO_ENABLED"])
 }
 
+// TestFormulaReleaseLevelCGO resolves CGO_ENABLED the way the Go builder's
+// go build sees it: ctx.Env, which carries the release-level env, followed
+// by the rendered build.env, which overrides it.
+func TestFormulaReleaseLevelCGO(t *testing.T) {
+	for name, tt := range map[string]struct {
+		buildEnv []string
+		want     string
+	}{
+		"inherited":  {want: `with_env(CGO_ENABLED: "0") do`},
+		"overridden": {buildEnv: []string{"CGO_ENABLED=1"}, want: `with_env(CGO_ENABLED: "1") do`},
+	} {
+		t.Run(name, func(t *testing.T) {
+			ctx := setup(t, baseConfig(), true)
+			ctx.Env["CGO_ENABLED"] = "0"
+			ctx.Config.Builds[0].Env = tt.buildEnv
+			require.NoError(t, Archive{}.Run(ctx))
+			out, err := buildFormula(ctx, ctx.Config.HomebrewBottles[0], client.NewMock())
+			require.NoError(t, err)
+			require.Equal(t, 1, strings.Count(out, `CGO_ENABLED`), out)
+			require.Contains(t, out, tt.want)
+		})
+	}
+}
+
 // TestFormulaBuildOptionsInEnv renders build.env with the build options the
 // Go builder supplies (.Name, .Path, .Ext, .Target).
 func TestFormulaBuildOptionsInEnv(t *testing.T) {
@@ -971,6 +995,38 @@ func TestFormulaRenamedUniversalBinary(t *testing.T) {
 			require.NotContains(t, out, `"./cmd/bar"`)
 		})
 	}
+}
+
+// TestFormulaEllipsisUniversalSlicePath renders each rebuilt slice at the
+// path the Go builder wrote it to. With project demo and main ./cmd/...
+// finding only cmd/foo, checkBuildElipsis writes the slice to foo next to
+// the build's own path, demo, so .ArtifactPath ends in foo for the bottle
+// and must for the source build too.
+func TestFormulaEllipsisUniversalSlicePath(t *testing.T) {
+	t.Chdir(writeModule(t))
+	ctx := setup(t, baseConfig(), true)
+	ctx.Config.ProjectName = "demo"
+	ctx.Config.Builds[0].ID = "demo"
+	ctx.Config.Builds[0].Binary = "demo"
+	ctx.Config.Builds[0].InternalDefaults.Binary = true
+	ctx.Config.Builds[0].Main = "./cmd/..."
+	ctx.Config.Builds[0].Ldflags = []string{"-X main.label={{ base .ArtifactPath }}"}
+	ctx.Config.Builds[0].Targets = []string{"darwin_amd64_v1", "darwin_arm64_v8.0", "linux_amd64_v1", "linux_arm64_v8.0"}
+	for _, a := range ctx.Artifacts.Filter(artifact.ByType(artifact.Binary)).List() {
+		a.Extra[artifact.ExtraID] = "demo"
+	}
+	addUniversal(t, ctx, "foo", []artifact.UniversalSlice{
+		{Goarch: "amd64", Goamd64: "v1", Target: "darwin_amd64_v1", Name: "foo", BuildID: "demo"},
+		{Goarch: "arm64", Goarm64: "v8.0", Target: "darwin_arm64_v8.0", Name: "foo", BuildID: "demo"},
+	})
+	for _, a := range ctx.Artifacts.Filter(artifact.ByType(artifact.UniversalBinary)).List() {
+		a.Extra[artifact.ExtraID] = "demo"
+	}
+	require.NoError(t, Archive{}.Run(ctx))
+	out, err := buildFormula(ctx, ctx.Config.HomebrewBottles[0], client.NewMock())
+	require.NoError(t, err)
+	require.Contains(t, out, `ldflags = "-X main.label=foo"`)
+	require.NotContains(t, out, "main.label=demo")
 }
 
 // TestFormulaBinaryWithoutTarget asks for install when a binary carries no
