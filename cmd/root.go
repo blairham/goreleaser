@@ -149,6 +149,10 @@ goreleaser release
 		newInitCmd().cmd,
 		newManCmd().cmd,
 		newSchemaCmd().cmd,
+		// pick up a release prepared with `release --prepare`
+		newPublishCmd().cmd,
+		newAnnounceCmd().cmd,
+		newContinueCmd().cmd,
 	)
 	root.cmd = cmd
 	return root
