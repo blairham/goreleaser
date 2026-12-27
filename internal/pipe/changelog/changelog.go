@@ -53,6 +53,7 @@ func (Pipe) Skip(ctx *context.Context) (bool, error) {
 }
 
 func (Pipe) Default(ctx *context.Context) error {
+	setDefaultPaths(ctx)
 	if ctx.Config.Changelog.Format == "" {
 		switch ctx.Config.Changelog.Use {
 		case "", "git":
@@ -482,6 +483,7 @@ func (g gitChangeloger) Log(ctx *context.Context) ([]Item, error) {
 	if prev != "" {
 		args = append(args, fmt.Sprintf("%s..%s", prev, current))
 	}
+	args = append(args, pathArgs(ctx)...)
 	out, err := git.Run(ctx, args...)
 	if err != nil {
 		return nil, err

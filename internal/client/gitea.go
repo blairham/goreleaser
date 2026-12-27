@@ -375,7 +375,7 @@ func (c *giteaClient) ReleaseURLTemplate(ctx *context.Context) (string, error) {
 	}
 
 	return fmt.Sprintf(
-		"%s/%s/%s/releases/download/{{ urlPathEscape .Tag }}/{{ .ArtifactName }}",
+		"%s/%s/%s/releases/download/{{ urlPathEscape .PrefixedTag }}/{{ .ArtifactName }}",
 		downloadURL,
 		ctx.Config.Release.Gitea.Owner,
 		ctx.Config.Release.Gitea.Name,

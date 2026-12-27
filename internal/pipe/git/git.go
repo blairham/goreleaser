@@ -14,6 +14,7 @@ import (
 
 	"github.com/caarlos0/log"
 	"github.com/goreleaser/goreleaser/v2/internal/git"
+	"github.com/goreleaser/goreleaser/v2/internal/monorepo"
 	"github.com/goreleaser/goreleaser/v2/internal/pipe"
 	"github.com/goreleaser/goreleaser/v2/internal/skips"
 	"github.com/goreleaser/goreleaser/v2/internal/tmpl"
@@ -57,7 +58,7 @@ func (Pipe) Run(ctx *context.Context) error {
 		WithField("previous", cmp.Or(info.PreviousTag, "<unknown>")).
 		WithField("current", info.CurrentTag).
 		Info("using tags")
-	ctx.Version = strings.TrimPrefix(ctx.Git.CurrentTag, "v")
+	ctx.Version = strings.TrimPrefix(monorepo.Strip(ctx, ctx.Git.CurrentTag), "v")
 	if err := version.Check(ctx.Version); err != nil {
 		return err
 	}
@@ -78,7 +79,7 @@ func getInfo(ctx *context.Context) (context.GitInfo, error) {
 	if !git.IsRepo(ctx) {
 		if ctx.Snapshot {
 			log.Warn("accepting to run without a git repository because this is a snapshot")
-			return fakeInfo, nil
+			return withPlaceholderTag(ctx, fakeInfo), nil
 		}
 		return context.GitInfo{}, ErrNotRepository
 	}
@@ -86,7 +87,7 @@ func getInfo(ctx *context.Context) (context.GitInfo, error) {
 	if err != nil && ctx.Snapshot {
 		log.WithError(err).Warn("ignoring errors because this is a snapshot")
 		if info.Commit == "" {
-			info = fakeInfo
+			info = withPlaceholderTag(ctx, fakeInfo)
 		}
 		return info, nil
 	}
@@ -144,10 +145,10 @@ func getGitInfo(ctx *context.Context) (context.GitInfo, error) {
 			FirstCommit: first,
 			CommitDate:  date,
 			URL:         gitURL,
-			CurrentTag:  "v0.0.0",
+			CurrentTag:  placeholderTag(ctx),
 			Summary:     summary,
 			Dirty:       CheckDirty(ctx) != nil,
-		}, ErrNoTag
+		}, tagError(ctx, err)
 	}
 
 	subject, contents, body, err := getTagContents(ctx, tag)
@@ -248,7 +249,7 @@ func getFirstCommit(ctx *context.Context) (string, error) {
 }
 
 func getSummary(ctx *context.Context) (string, error) {
-	return git.Clean(git.Run(ctx, "describe", "--always", "--dirty", "--tags"))
+	return git.Clean(git.Run(ctx, append([]string{"describe", "--always", "--dirty", "--tags"}, matchArgs(ctx)...)...))
 }
 
 // getTagContents returns the subject, full contents and body of the given
@@ -280,7 +281,7 @@ func getTagContents(ctx *context.Context, tag string) (subject, contents, body s
 
 func getTag(ctx *context.Context, excluding []string) (string, error) {
 	for _, fn := range []func() ([]string, error){
-		getFromEnv("GORELEASER_CURRENT_TAG"),
+		getPrefixedFromEnv(ctx, "GORELEASER_CURRENT_TAG"),
 		func() ([]string, error) {
 			return gitTagsPointingAt(ctx, "HEAD")
 		},
@@ -304,7 +305,7 @@ func getTag(ctx *context.Context, excluding []string) (string, error) {
 
 func getPreviousTag(ctx *context.Context, current string, excluding []string) (string, error) {
 	for _, fn := range []func() ([]string, error){
-		getFromEnv("GORELEASER_PREVIOUS_TAG"),
+		getPrefixedFromEnv(ctx, "GORELEASER_PREVIOUS_TAG"),
 		func() ([]string, error) {
 			sha, err := previousTagSha(ctx, current, excluding)
 			if err != nil {
@@ -342,6 +343,7 @@ func gitTagsPointingAt(ctx *context.Context, ref string) ([]string, error) {
 		"--sort",
 		ctx.Config.Git.TagSort,
 	)
+	args = append(args, listArgs(ctx)...)
 	return git.CleanAllLines(git.Run(ctx, args...))
 }
 
@@ -355,6 +357,7 @@ func gitDescribe(ctx *context.Context, ref string, excluding []string) (string, 
 	for _, exclude := range excluding {
 		args = append(args, "--exclude="+exclude)
 	}
+	args = append(args, matchArgs(ctx)...)
 	return git.Clean(git.Run(ctx, args...))
 }
 

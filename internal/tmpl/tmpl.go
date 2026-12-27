@@ -17,6 +17,7 @@ import (
 
 	"github.com/Masterminds/semver/v3"
 	"github.com/goreleaser/goreleaser/v2/internal/artifact"
+	"github.com/goreleaser/goreleaser/v2/internal/monorepo"
 	"github.com/goreleaser/goreleaser/v2/pkg/build"
 	"github.com/goreleaser/goreleaser/v2/pkg/context"
 	"golang.org/x/text/cases"
@@ -82,6 +83,11 @@ const (
 	modulePath      = "ModulePath"
 	releaseNotes    = "ReleaseNotes"
 	runtimeK        = "Runtime"
+
+	// the full tag, monorepo.tag_prefix included; the fields above drop it.
+	prefixedTag     = "PrefixedTag"
+	prefixedPrevTag = "PrefixedPreviousTag"
+	prefixedSummary = "PrefixedSummary"
 )
 
 // artifact-only keys.
@@ -114,9 +120,12 @@ func New(ctx *context.Context) *Template {
 		modulePath:      ctx.ModulePath,
 		version:         ctx.Version,
 		rawVersion:      rawVersionV,
-		summary:         ctx.Git.Summary,
-		tag:             ctx.Git.CurrentTag,
-		previousTag:     ctx.Git.PreviousTag,
+		summary:         monorepo.Strip(ctx, ctx.Git.Summary),
+		tag:             monorepo.Strip(ctx, ctx.Git.CurrentTag),
+		previousTag:     monorepo.Strip(ctx, ctx.Git.PreviousTag),
+		prefixedSummary: ctx.Git.Summary,
+		prefixedTag:     ctx.Git.CurrentTag,
+		prefixedPrevTag: ctx.Git.PreviousTag,
 		branch:          ctx.Git.Branch,
 		commit:          ctx.Git.Commit,
 		shortCommit:     ctx.Git.ShortCommit,

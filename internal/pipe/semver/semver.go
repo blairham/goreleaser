@@ -6,6 +6,7 @@ import (
 
 	"github.com/Masterminds/semver/v3"
 	"github.com/caarlos0/log"
+	"github.com/goreleaser/goreleaser/v2/internal/monorepo"
 	"github.com/goreleaser/goreleaser/v2/internal/pipe"
 	"github.com/goreleaser/goreleaser/v2/internal/skips"
 	"github.com/goreleaser/goreleaser/v2/pkg/context"
@@ -21,7 +22,7 @@ func (Pipe) String() string {
 
 // Run parses the tag and populates the semantic-version fields.
 func (Pipe) Run(ctx *context.Context) error {
-	sv, err := semver.NewVersion(ctx.Git.CurrentTag)
+	sv, err := semver.NewVersion(monorepo.Strip(ctx, ctx.Git.CurrentTag))
 	if err != nil {
 		if skips.Any(ctx, skips.Validate) {
 			log.WithError(err).
