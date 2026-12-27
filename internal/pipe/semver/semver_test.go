@@ -6,6 +6,7 @@ import (
 	"github.com/goreleaser/goreleaser/v2/internal/skips"
 	"github.com/goreleaser/goreleaser/v2/internal/testctx"
 	"github.com/goreleaser/goreleaser/v2/internal/testlib"
+	"github.com/goreleaser/goreleaser/v2/pkg/config"
 	"github.com/goreleaser/goreleaser/v2/pkg/context"
 	"github.com/stretchr/testify/require"
 )
@@ -42,5 +43,18 @@ func TestInvalidSemverSkipValidate(t *testing.T) {
 		Minor:      0,
 		Patch:      0,
 		Prerelease: "",
+	}, ctx.Semver)
+}
+
+func TestMonorepoSemver(t *testing.T) {
+	ctx := testctx.WrapWithCfg(t.Context(), config.Project{
+		Monorepo: config.Monorepo{TagPrefix: "cluster/"},
+	}, testctx.WithCurrentTag("cluster/v1.5.2-rc1"))
+	require.NoError(t, Pipe{}.Run(ctx))
+	require.Equal(t, context.Semver{
+		Major:      1,
+		Minor:      5,
+		Patch:      2,
+		Prerelease: "rc1",
 	}, ctx.Semver)
 }

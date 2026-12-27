@@ -1369,6 +1369,7 @@ type Changelog struct {
 	Format  string           `yaml:"format,omitempty" json:"format,omitempty"`
 	Groups  []ChangelogGroup `yaml:"groups,omitempty" json:"groups,omitempty"`
 	Abbrev  int              `yaml:"abbrev,omitempty" json:"abbrev,omitempty"`
+	Paths   []string         `yaml:"paths,omitempty" json:"paths,omitempty"`
 }
 
 // ChangelogGroup holds the grouping criteria for the changelog.
@@ -1506,6 +1507,7 @@ type Project struct {
 	SBOMs             []SBOM            `yaml:"sboms,omitempty" json:"sboms,omitempty"`
 	Chocolateys       []Chocolatey      `yaml:"chocolateys,omitempty" json:"chocolateys,omitempty"`
 	Git               Git               `yaml:"git,omitempty" json:"git,omitempty"`
+	Monorepo          Monorepo          `yaml:"monorepo,omitempty" json:"monorepo,omitempty"`
 	ReportSizes       bool              `yaml:"report_sizes,omitempty" json:"report_sizes,omitempty"`
 	Metadata          ProjectMetadata   `yaml:"metadata,omitempty" json:"metadata,omitempty"`
 	Makeselfs         []Makeself        `yaml:"makeselfs,omitempty" json:"makeselfs,omitempty"`

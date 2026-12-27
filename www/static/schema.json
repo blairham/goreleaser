@@ -870,6 +870,12 @@
 					},
 					"abbrev": {
 						"type": "integer"
+					},
+					"paths": {
+						"items": {
+							"type": "string"
+						},
+						"type": "array"
 					}
 				},
 				"additionalProperties": false,
@@ -3121,6 +3127,18 @@
 				"additionalProperties": false,
 				"type": "object"
 			},
+			"Monorepo": {
+				"properties": {
+					"tag_prefix": {
+						"type": "string"
+					},
+					"dir": {
+						"type": "string"
+					}
+				},
+				"additionalProperties": false,
+				"type": "object"
+			},
 			"NFPM": {
 				"properties": {
 					"file_name_template": {
@@ -4265,6 +4283,9 @@
 					},
 					"git": {
 						"$ref": "#/$defs/Git"
+					},
+					"monorepo": {
+						"$ref": "#/$defs/Monorepo"
 					},
 					"report_sizes": {
 						"type": "boolean"

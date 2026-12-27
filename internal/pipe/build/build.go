@@ -14,6 +14,7 @@ import (
 	"github.com/goreleaser/goreleaser/v2/internal/deprecate"
 	"github.com/goreleaser/goreleaser/v2/internal/gerrors"
 	"github.com/goreleaser/goreleaser/v2/internal/ids"
+	"github.com/goreleaser/goreleaser/v2/internal/monorepo"
 	"github.com/goreleaser/goreleaser/v2/internal/redact"
 	"github.com/goreleaser/goreleaser/v2/internal/semerrgroup"
 	"github.com/goreleaser/goreleaser/v2/internal/shell"
@@ -124,6 +125,9 @@ func buildWithDefaults(ctx *context.Context, build config.Build) (config.Build, 
 	if build.ID == "" {
 		build.ID = ctx.Config.ProjectName
 		build.InternalDefaults.ID = true
+	}
+	if build.Dir == "" {
+		build.Dir = monorepo.Dir(ctx)
 	}
 	for k, v := range build.Env {
 		build.Env[k] = os.ExpandEnv(v)

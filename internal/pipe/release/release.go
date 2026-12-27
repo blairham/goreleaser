@@ -52,7 +52,7 @@ func (p Pipe) Default(ctx *context.Context) error {
 	}
 
 	if ctx.Config.Release.NameTemplate == "" {
-		ctx.Config.Release.NameTemplate = "{{.Tag}}"
+		ctx.Config.Release.NameTemplate = defaultNameTemplate(ctx)
 	}
 
 	switch ctx.TokenType {
