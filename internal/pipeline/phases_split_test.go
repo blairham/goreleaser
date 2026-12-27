@@ -34,7 +34,7 @@ func TestSplitPhases(t *testing.T) {
 	for _, p := range types(afterBuild()) {
 		inSplit := slices.Contains(split, p)
 		inMerge := slices.Contains(merge, p)
-		assert.True(t, inSplit != inMerge, "%s: in split=%v, in merge=%v", p, inSplit, inMerge)
+		assert.NotEqual(t, inSplit, inMerge, "%s: in split=%v, in merge=%v", p, inSplit, inMerge)
 	}
 
 	// the splits build and package...

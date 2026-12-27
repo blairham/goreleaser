@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -21,7 +22,7 @@ var ErrNoSplits = errors.New("no split release state found")
 // written by `goreleaser release --split`, sorted by split name.
 func Splits(dist string) ([]*File, error) {
 	entries, err := os.ReadDir(dist)
-	if err != nil && !os.IsNotExist(err) {
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return nil, fmt.Errorf("could not read %s: %w", dist, err)
 	}
 	var splits []*File

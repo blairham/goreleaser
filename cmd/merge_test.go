@@ -21,13 +21,13 @@ archives:
 
 // runSplit runs `goreleaser release --split` with the given environment,
 // as one machine of a split release would.
-func runSplit(t *testing.T, env map[string]string, args ...string) error {
+func runSplit(t *testing.T, env map[string]string) error {
 	t.Helper()
 	for _, k := range []string{"GOOS", "GGOOS", "GOARCH", "GGOARCH", "TARGET"} {
 		t.Setenv(k, env[k])
 	}
 	cmd := newReleaseCmd()
-	cmd.cmd.SetArgs(append([]string{"--split", "--timeout=1m"}, args...))
+	cmd.cmd.SetArgs([]string{"--split", "--timeout=1m"})
 	return cmd.cmd.Execute()
 }
 
