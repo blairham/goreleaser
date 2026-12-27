@@ -1509,6 +1509,7 @@ type Project struct {
 	ReportSizes       bool              `yaml:"report_sizes,omitempty" json:"report_sizes,omitempty"`
 	Metadata          ProjectMetadata   `yaml:"metadata,omitempty" json:"metadata,omitempty"`
 	Makeselfs         []Makeself        `yaml:"makeselfs,omitempty" json:"makeselfs,omitempty"`
+	TemplateFiles     []TemplateFile    `yaml:"template_files,omitempty" json:"template_files,omitempty"`
 	UniversalBinaries []UniversalBinary `yaml:"universal_binaries,omitempty" json:"universal_binaries,omitempty"`
 	UPXs              []UPX             `yaml:"upx,omitempty" json:"upx,omitempty"`
 	MCP               MCP               `yaml:"mcp,omitempty" json:"mcp,omitempty"`
@@ -1728,6 +1729,15 @@ type Chocolatey struct {
 type ChocolateyDependency struct {
 	ID      string `yaml:"id,omitempty" json:"id,omitempty"`
 	Version string `yaml:"version,omitempty" json:"version,omitempty"`
+}
+
+// TemplateFile is a file rendered from a template into the dist directory and
+// published as a release artifact.
+type TemplateFile struct {
+	ID   string      `yaml:"id,omitempty" json:"id,omitempty" jsonschema:"default=default"`
+	Src  string      `yaml:"src" json:"src"`
+	Dst  string      `yaml:"dst" json:"dst"`
+	Mode os.FileMode `yaml:"mode,omitempty" json:"mode,omitempty" jsonschema:"default=420"`
 }
 
 // Makeself config.

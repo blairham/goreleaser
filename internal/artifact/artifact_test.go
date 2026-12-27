@@ -1268,6 +1268,7 @@ func TestReleaseUploadableTypes(t *testing.T) {
 		Flatpak,
 		SourceRPM,
 		HomebrewBottle,
+		TemplatedFile,
 		SBOM,
 		PyWheel,
 		PySdist,
