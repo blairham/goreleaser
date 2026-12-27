@@ -221,6 +221,7 @@ func TestArchiveInclusion(t *testing.T) {
 		Dst:  "install.sh",
 		Mode: 0o755,
 	})
+	t.Chdir(folder)
 	bin := filepath.Join(folder, "mytool")
 	require.NoError(t, os.WriteFile(bin, []byte("binary"), 0o755))
 	ctx.Artifacts.Add(&artifact.Artifact{
@@ -236,8 +237,10 @@ func TestArchiveInclusion(t *testing.T) {
 	})
 	ctx.Config.Archives = []config.Archive{{
 		Formats: []string{"tar.gz"},
+		// Reference the rendered file the way a config would: relative to
+		// the project root, through dist.
 		Files: []config.File{{
-			Source:      filepath.Join(ctx.Config.Dist, "install.sh"),
+			Source:      "dist/install.sh",
 			Destination: "install.sh",
 		}},
 	}}
