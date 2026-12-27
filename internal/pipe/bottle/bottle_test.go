@@ -146,8 +146,8 @@ func setupIn(t *testing.T, cfg config.HomebrewBottle, withSource bool, dist stri
 		ProjectName: "foo",
 		Dist:        dist,
 		Builds: []config.Build{{
-			ID:     "foo",
-			Binary: "foo",
+			ID:      "foo",
+			Binary:  "foo",
 			Main:    "./cmd/foo",
 			Ldflags: []string{"-s -w -X main.version={{ .Version }}"},
 			Env:     []string{"CGO_ENABLED=0"},
