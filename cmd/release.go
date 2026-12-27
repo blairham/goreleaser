@@ -11,7 +11,6 @@ import (
 	"github.com/goreleaser/goreleaser/v2/internal/middleware/errhandler"
 	"github.com/goreleaser/goreleaser/v2/internal/middleware/logging"
 	"github.com/goreleaser/goreleaser/v2/internal/middleware/skip"
-	"github.com/goreleaser/goreleaser/v2/internal/pipeline"
 	"github.com/goreleaser/goreleaser/v2/internal/skips"
 	"github.com/goreleaser/goreleaser/v2/pkg/context"
 	"github.com/spf13/cobra"
@@ -36,6 +35,7 @@ type releaseOpts struct {
 	failFast          bool
 	clean             bool
 	deprecated        bool
+	prepare           bool // see prepare.go
 	parallelism       int
 	timeout           time.Duration
 	skips             []string
@@ -80,6 +80,7 @@ func newReleaseCmd() *releaseCmd {
 	_ = cmd.RegisterFlagCompletionFunc("parallelism", cobra.NoFileCompletions)
 	cmd.Flags().DurationVar(&root.opts.timeout, "timeout", time.Hour, "Timeout to the entire release process")
 	_ = cmd.RegisterFlagCompletionFunc("timeout", cobra.NoFileCompletions)
+	registerPrepareFlags(cmd, &root.opts)
 	cmd.Flags().BoolVar(&root.opts.deprecated, "deprecated", false, "Force print the deprecation message - tests only")
 	_ = cmd.Flags().MarkHidden("deprecated")
 	cmd.Flags().StringSliceVar(
@@ -111,7 +112,8 @@ func releaseProject(parent stdctx.Context, options releaseOpts) error {
 	if err := setupReleaseContext(ctx, options); err != nil {
 		return decorateWithCtxErr(ctx, err, "release", after(start))
 	}
-	for _, pipe := range pipeline.Pipeline {
+	// --prepare stops before publishing; see prepare.go.
+	for _, pipe := range releasePipeline(options) {
 		if err := skip.Maybe(
 			pipe,
 			logging.Log(
@@ -121,6 +123,9 @@ func releaseProject(parent stdctx.Context, options releaseOpts) error {
 		)(ctx); err != nil {
 			return decorateWithCtxErr(ctx, err, "release", after(start))
 		}
+	}
+	if err := saveReleaseState(ctx, options); err != nil {
+		return decorateWithCtxErr(ctx, err, "release", after(start))
 	}
 
 	deprecateWarn(ctx)
