@@ -21,6 +21,10 @@ func (Pipe) Skip(ctx *context.Context) bool { return !ctx.Partial }
 func (Pipe) Run(ctx *context.Context) error {
 	if t := os.Getenv("TARGET"); t != "" {
 		ctx.PartialTarget = t
+		exactTarget(ctx) // see split.go
+		return nil
+	}
+	if splitByGoos(ctx) { // see split.go
 		return nil
 	}
 

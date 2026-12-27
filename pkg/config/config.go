@@ -1517,6 +1517,7 @@ type Project struct {
 	MCP               MCP               `yaml:"mcp,omitempty" json:"mcp,omitempty"`
 	Iru               Iru               `yaml:"iru,omitempty" json:"iru,omitempty"`
 	Retry             Retry             `yaml:"retry,omitempty" json:"retry,omitempty"`
+	Partial           Partial           `yaml:"partial,omitempty" json:"partial,omitempty"` // see config_partial.go
 
 	// force the SCM token to use when multiple are set
 	ForceToken string `yaml:"force_token,omitempty" json:"force_token,omitempty" jsonschema:"enum=github,enum=gitlab,enum=gitea,enum=,default="`

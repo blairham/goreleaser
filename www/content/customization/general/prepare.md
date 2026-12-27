@@ -39,6 +39,7 @@ Nothing is built again and no hooks run again. They take these flags:
 | `--fail-fast` | Stop publishing at the first error. |
 | `-p`, `--parallelism` | How many tasks to run at once. |
 | `--timeout` | Timeout for the whole run. |
+| `--merge` | Combine the splits of a [split release](../split/) instead of reading one prepared release. |
 
 ## What is saved
 

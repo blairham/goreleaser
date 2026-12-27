@@ -71,6 +71,20 @@ type File struct {
 	ReleaseURL    string          `json:"release_url,omitempty"`
 	Skips         []string        `json:"skips,omitempty"`
 	Artifacts     []Artifact      `json:"artifacts"`
+
+	// Split is set by `goreleaser release --split`: the split's name (its
+	// goos or target), which is also the name of its dist subdirectory.
+	Split string `json:"split,omitempty"`
+	// SplitBy is how the release was split: "goos" or "target".
+	SplitBy string `json:"split_by,omitempty"`
+	// Targets lists, for a split, the build targets it built, by build id.
+	Targets map[string][]string `json:"targets,omitempty"`
+	// Merged is set on the state written by a `--merge` run.
+	Merged bool `json:"merged,omitempty"`
+
+	// dir is the name of the directory a split was read from, under the
+	// merge's dist directory. Not saved.
+	dir string
 }
 
 // Artifact is an artifact as saved in a [File].
@@ -91,7 +105,11 @@ func Path(dist string) string {
 
 // Capture builds a [File] from the given context.
 func Capture(ctx *context.Context) (*File, error) {
-	cfg, err := yaml.Marshal(ctx.Config)
+	project := ctx.Config
+	// includes were merged in when the configuration was loaded; keeping
+	// them would make the resuming process fetch them all over again.
+	project.Includes = nil
+	cfg, err := yaml.Marshal(project)
 	if err != nil {
 		return nil, fmt.Errorf("could not serialize configuration: %w", err)
 	}

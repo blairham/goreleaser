@@ -4065,6 +4065,20 @@
 				"additionalProperties": false,
 				"type": "object"
 			},
+			"Partial": {
+				"properties": {
+					"by": {
+						"type": "string",
+						"enum": [
+							"goos",
+							"target"
+						],
+						"default": "goos"
+					}
+				},
+				"additionalProperties": false,
+				"type": "object"
+			},
 			"Project": {
 				"properties": {
 					"version": {
@@ -4325,6 +4339,9 @@
 					},
 					"retry": {
 						"$ref": "#/$defs/Retry"
+					},
+					"partial": {
+						"$ref": "#/$defs/Partial"
 					},
 					"force_token": {
 						"type": "string",

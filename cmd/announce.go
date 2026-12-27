@@ -21,6 +21,7 @@ func newAnnounceCmd() *announceCmd {
 		Args:              cobra.NoArgs,
 		ValidArgsFunction: cobra.NoFileCompletions,
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			root.opts.reuseMerged = true
 			return resumeRelease(cmd.Context(), "announce", root.opts, pipeline.AnnouncePipeline)
 		},
 	}

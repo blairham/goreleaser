@@ -25,8 +25,7 @@ func newContinueCmd() *continueCmd {
 				cmd.Context(),
 				"continue",
 				root.opts,
-				pipeline.PublishPipeline,
-				pipeline.AnnouncePipeline,
+				withMerge(root.opts, pipeline.PublishPipeline, pipeline.AnnouncePipeline)...,
 			)
 		},
 	}
