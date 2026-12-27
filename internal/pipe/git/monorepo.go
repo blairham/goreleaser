@@ -80,8 +80,7 @@ func withPlaceholderTag(ctx *context.Context, info context.GitInfo) context.GitI
 // tagError keeps a misconfigured tag in the environment visible, and reports
 // every other failure to find the current tag as there being no tag.
 func tagError(ctx *context.Context, err error) error {
-	var noPrefix ErrTagWithoutPrefix
-	if errors.As(err, &noPrefix) {
+	if _, ok := errors.AsType[ErrTagWithoutPrefix](err); ok {
 		return err
 	}
 	return errNoTag(ctx)
