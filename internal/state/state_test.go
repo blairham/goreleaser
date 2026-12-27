@@ -10,6 +10,7 @@ import (
 	"github.com/goreleaser/goreleaser/v2/internal/skips"
 	"github.com/goreleaser/goreleaser/v2/internal/testctx"
 	"github.com/goreleaser/goreleaser/v2/pkg/config"
+	"github.com/goreleaser/goreleaser/v2/pkg/config/includes"
 	"github.com/goreleaser/goreleaser/v2/pkg/context"
 	"github.com/stretchr/testify/require"
 )
@@ -156,4 +157,21 @@ func TestProjectInvalid(t *testing.T) {
 	f := &File{Config: "not: [valid"}
 	_, err := f.Project()
 	require.ErrorContains(t, err, "could not load the saved configuration")
+}
+
+func TestIncludesAreNotSaved(t *testing.T) {
+	t.Chdir(t.TempDir())
+	require.NoError(t, os.Mkdir("dist", 0o755))
+	ctx := prepared(t, "dist")
+	// the fragment is gone by the time the release is resumed: reading it
+	// again would fail.
+	ctx.Config.Includes = []config.Include{{FromFile: &includes.IncludeFromFile{Path: "gone.yaml"}}}
+	require.NoError(t, Write(ctx))
+
+	f, err := Read("dist")
+	require.NoError(t, err)
+	require.NotContains(t, f.Config, "gone.yaml")
+	_, err = f.Project()
+	require.NoError(t, err)
+	require.Len(t, ctx.Config.Includes, 1, "the running context is left alone")
 }

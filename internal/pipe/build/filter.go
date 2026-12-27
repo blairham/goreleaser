@@ -13,6 +13,9 @@ func filter(ctx *context.Context, build config.Build) []string {
 	if !ctx.Partial {
 		return build.Targets
 	}
+	if ctx.PartialBy == "goos" {
+		return filterGoos(ctx, build) // see split.go
+	}
 	target := ctx.PartialTarget
 	fixer, ok := builders.For(build.Builder).(builders.TargetFixer)
 	if ok {

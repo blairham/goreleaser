@@ -112,6 +112,12 @@ type Context struct {
 	Skips             map[string]bool
 
 	NotifiedDeprecations map[string]struct{}
+
+	// PartialBy is set by `goreleaser release --split` to how the release
+	// is split: "goos" builds every target of the OS in PartialTarget,
+	// "target" builds PartialTarget only. Empty (as in `goreleaser build
+	// --single-target`) also builds PartialTarget only.
+	PartialBy string
 }
 
 type Runtime struct {

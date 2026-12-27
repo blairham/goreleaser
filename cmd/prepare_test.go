@@ -66,18 +66,26 @@ func (f *fakeGitHub) snapshot() (int, []string) {
 // GitHub, and returns that fake.
 func setupPrepare(tb testing.TB) *fakeGitHub {
 	tb.Helper()
+	return setupFakeRelease(tb, `builds:
+- binary: fake
+  goos: [linux]
+  goarch: [amd64]
+archives:
+- formats: [tar]
+`)
+}
+
+// setupFakeRelease is [setupPrepare] with the given builds and packaging
+// configuration.
+func setupFakeRelease(tb testing.TB, cfg string) *fakeGitHub {
+	tb.Helper()
 	setup(tb)
 	fake := &fakeGitHub{}
 	srv := httptest.NewServer(fake)
 	tb.Cleanup(srv.Close)
 	tb.Setenv("GITHUB_TOKEN", "fake-token")
 	createFile(tb, "goreleaser.yml", fmt.Sprintf(`version: 2
-builds:
-- binary: fake
-  goos: [linux]
-  goarch: [amd64]
-archives:
-- formats: [tar]
+%[2]s
 release:
   github:
     owner: goreleaser
@@ -86,7 +94,10 @@ github_urls:
   api: %[1]s/api/v3/
   upload: %[1]s/api/uploads/
   download: %[1]s/
-`, srv.URL))
+`, srv.URL, cfg))
+	// as in any real project: a split must not see the dist directory of
+	// an earlier split on the same checkout as a dirty tree.
+	createFile(tb, ".gitignore", "dist/\n")
 	testlib.GitAdd(tb)
 	testlib.GitCommit(tb, "point releases at the fake")
 	testlib.GitTag(tb, "v0.0.3")

@@ -28,6 +28,14 @@ type resumeOpts struct {
 	parallelism int
 	timeout     time.Duration
 	skips       []string
+
+	// merge combines the splits written by `goreleaser release --split`
+	// instead of reading one prepared release; see merge.go.
+	merge bool
+	// reuseMerged lets --merge read the state a previous --merge run
+	// wrote, rather than merging the splits again (announce only needs
+	// what publish left behind).
+	reuseMerged bool
 }
 
 func (o *resumeOpts) register(cmd *cobra.Command) {
@@ -49,6 +57,7 @@ func (o *resumeOpts) register(cmd *cobra.Command) {
 	_ = cmd.RegisterFlagCompletionFunc("skip", func(_ *cobra.Command, _ []string, toComplete string) ([]string, cobra.ShellCompDirective) {
 		return skips.Release.Complete(toComplete), cobra.ShellCompDirectiveDefault
 	})
+	cmd.Flags().BoolVar(&o.merge, "merge", false, "Combine the splits built by 'goreleaser release --split', found in the subdirectories of the dist directory")
 }
 
 // distDir finds the directory holding the prepared release.
@@ -77,9 +86,9 @@ func resumeRelease(parent stdctx.Context, verb string, opts resumeOpts, phases .
 	if err != nil {
 		return decorateWithCtxErr(parent, err, verb, after(start))
 	}
-	saved, err := state.Read(dist)
+	saved, err := opts.load(dist)
 	if err != nil {
-		return decorateWithCtxErr(parent, fmt.Errorf("%w: run `goreleaser release --prepare` first", err), verb, after(start))
+		return decorateWithCtxErr(parent, err, verb, after(start))
 	}
 	cfg, err := saved.Project()
 	if err != nil {
@@ -110,6 +119,7 @@ func resumeRelease(parent stdctx.Context, verb string, opts resumeOpts, phases .
 		return decorateWithCtxErr(ctx, err, verb, after(start))
 	}
 	next.Skips = saved.Skips
+	next.Merged = saved.Merged
 	if err := next.WriteTo(dist); err != nil {
 		return decorateWithCtxErr(ctx, err, verb, after(start))
 	}
@@ -127,6 +137,10 @@ func setupResumeContext(ctx *context.Context, opts resumeOpts) error {
 	ctx.FailFast = opts.failFast
 	if err := skips.SetRelease(ctx, opts.skips...); err != nil {
 		return err
+	}
+	if skips.Any(ctx, skips.Publish) {
+		// as in `goreleaser release`: nothing published, nothing to announce.
+		skips.Set(ctx, skips.Announce)
 	}
 	if skips.Any(ctx, skips.Release...) {
 		log.Warnf(logext.Warning("skipping %s..."), skips.String(ctx))

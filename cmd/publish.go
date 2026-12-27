@@ -21,7 +21,7 @@ func newPublishCmd() *publishCmd {
 		Args:              cobra.NoArgs,
 		ValidArgsFunction: cobra.NoFileCompletions,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			return resumeRelease(cmd.Context(), "publish", root.opts, pipeline.PublishPipeline)
+			return resumeRelease(cmd.Context(), "publish", root.opts, withMerge(root.opts, pipeline.PublishPipeline)...)
 		},
 	}
 	root.opts.register(cmd)

@@ -36,6 +36,7 @@ type releaseOpts struct {
 	clean             bool
 	deprecated        bool
 	prepare           bool // see prepare.go
+	split             bool // see prepare.go
 	parallelism       int
 	timeout           time.Duration
 	skips             []string
