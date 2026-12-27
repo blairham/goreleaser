@@ -88,7 +88,7 @@ func TestRoundTrip(t *testing.T) {
 	list := got.Artifacts.List()
 	require.Len(t, list, 3)
 	archive := list[0]
-	require.Equal(t, filepath.Join("dist", "fake_linux_amd64.tar.gz"), archive.Path)
+	require.Equal(t, filepath.Join("dist", "fake_linux_amd64.tar.gz"), filepath.FromSlash(archive.Path))
 	require.Equal(t, artifact.UploadableArchive, archive.Type)
 	require.Equal(t, "default", archive.ID())
 	require.Equal(t, []string{"fake"}, artifact.MustExtra[[]string](*archive, artifact.ExtraBinaries))
