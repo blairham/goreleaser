@@ -108,7 +108,7 @@ func createProGoReleaserYaml(tb testing.TB) {
 	tb.Helper()
 	yaml := `version: 2
 pro: true
-includes: []
+not_a_key_this_build_knows: true
 builds:
 - binary: 'fake{{if .IsSnapshot}}_snapshot{{end}}'
   goos:
