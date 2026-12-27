@@ -2330,6 +2330,48 @@
 				"additionalProperties": false,
 				"type": "object"
 			},
+			"Include": {
+				"properties": {
+					"from_file": {
+						"$ref": "#/$defs/IncludeFromFile"
+					},
+					"from_url": {
+						"$ref": "#/$defs/IncludeFromURL"
+					}
+				},
+				"additionalProperties": false,
+				"type": "object"
+			},
+			"IncludeFromFile": {
+				"properties": {
+					"path": {
+						"type": "string"
+					}
+				},
+				"additionalProperties": false,
+				"type": "object",
+				"required": [
+					"path"
+				]
+			},
+			"IncludeFromURL": {
+				"properties": {
+					"url": {
+						"type": "string"
+					},
+					"headers": {
+						"additionalProperties": {
+							"type": "string"
+						},
+						"type": "object"
+					}
+				},
+				"additionalProperties": false,
+				"type": "object",
+				"required": [
+					"url"
+				]
+			},
 			"Iru": {
 				"properties": {
 					"url": {
@@ -4016,6 +4058,12 @@
 					},
 					"pro": {
 						"type": "boolean"
+					},
+					"includes": {
+						"items": {
+							"$ref": "#/$defs/Include"
+						},
+						"type": "array"
 					},
 					"project_name": {
 						"type": "string"
